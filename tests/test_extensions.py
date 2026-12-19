@@ -309,3 +309,19 @@ Must not be confused with 'ndash'  (--) ... >>
 is the &sbquo;mdash&lsquo;: \u2014
 Must not be confused with &sbquo;ndash&lsquo;  (\u2013) \u2026 ]</p>"""
         self.assertEqual(self.md.convert(text), correct)
+
+
+class TestMarkExtension(unittest.TestCase):
+    """ Test the mark extension's two forms of loading. """
+
+    def testMarkByName(self):
+        self.assertEqual(
+            markdown.markdown('a ==b== c', extensions=['mark']),
+            '<p>a <mark>b</mark> c</p>'
+        )
+
+    def testInsByClassPath(self):
+        self.assertEqual(
+            markdown.markdown('a ++b++ c', extensions=['markdown.extensions.mark:InsExtension']),
+            '<p>a <ins>b</ins> c</p>'
+        )

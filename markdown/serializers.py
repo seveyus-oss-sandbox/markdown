@@ -51,9 +51,12 @@ import re
 from collections import deque
 from typing import Callable, Literal, NoReturn
 
-__all__ = ['to_html_string', 'to_xhtml_string']
+__all__ = ['to_html_string', 'to_xhtml_string', 'to_text_string']
 
 RE_AMP = re.compile(r'&(?!(?:\#[0-9]+|\#x[0-9a-f]+|[0-9a-z]+);)', re.I)
+
+# Escape the text of `script` and `style` elements like any other text.
+_ESCAPE_SCRIPT_TEXT = False
 
 # Known boolean attributes, whose presence alone carries the meaning and
 # which may therefore be rendered in the minimized (valueless) form. The
@@ -99,6 +102,20 @@ def _escape_cdata(text) -> str:
         return text
     except (TypeError, AttributeError):  # pragma: no cover
         _raise_serialization_error(text)
+
+
+def _escape_comment(text: str) -> str:
+    # escape comment text: `--` may not appear inside a comment
+    try:
+        if "--" in text:
+            text = text.replace("--", "&#45;&#45;")
+        return _escape_cdata(text)
+    except (TypeError, AttributeError):  # pragma: no cover
+        _raise_serialization_error(text)
+
+
+def _write_comment(write: Callable[[str], None], text: str) -> None:
+    write(f"<!--{_escape_comment(text)}-->")
 
 
 def _escape_attrib(text: str) -> str:
@@ -201,6 +218,8 @@ def _serialize_html(write: Callable[[str], None], elem: Element, format: Literal
             else:
                 write(">")
                 if text:
+                    if _ESCAPE_SCRIPT_TEXT and tag.lower() in ["script", "style"]:
+                        text = _escape_cdata(text)
                     if tag.lower() in ["script", "style"]:
                         write(text)
                     else:
@@ -237,3 +256,8 @@ def to_html_string(element: Element) -> str:
 def to_xhtml_string(element: Element) -> str:
     """ Serialize element and its children to a string of XHTML. """
     return _write_html(ElementTree(element).getroot(), format="xhtml")
+
+
+def to_text_string(element: Element) -> str:
+    """ Serialize the text of element and its children, without any markup. """
+    return "".join(element.itertext())

@@ -38,6 +38,10 @@ if TYPE_CHECKING:  # pragma: no cover
     from .blockprocessors import BlockProcessor
 
 
+# Strip trailing whitespace from every line before parsing a document.
+_STRIP_TRAILING_WHITESPACE = False
+
+
 class State(list):
     """ Track the current and nested state of the parser.
 
@@ -70,6 +74,10 @@ class State(list):
             return self[-1] == state
         else:
             return False
+
+    def _current(self) -> Any:
+        """ Return the top (current) level of state, or `None` if there is none. """
+        return self[-1] if len(self) else None
 
 
 class BlockParser:
@@ -113,6 +121,8 @@ class BlockParser:
             An element tree.
         """
         # Create an `ElementTree` from the lines
+        if _STRIP_TRAILING_WHITESPACE:
+            lines = [line.rstrip() for line in lines]
         self.root = etree.Element(self.md.doc_tag)
         self.parseChunk(self.root, '\n'.join(lines))
         return etree.ElementTree(self.root)
