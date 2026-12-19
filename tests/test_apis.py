@@ -236,6 +236,11 @@ class TestHtmlStash(unittest.TestCase):
         self.assertEqual(self.stash.rawHtmlBlocks, [])
 
 
+def registry_names(registry):
+    """ Return the names in a `Registry`, in priority order. """
+    return [item.name for item in sorted(registry._priority, key=lambda i: i.priority, reverse=True)]
+
+
 class Item:
     """ A dummy `Registry` item object for testing. """
     def __init__(self, data):

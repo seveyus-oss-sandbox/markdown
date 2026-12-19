@@ -163,6 +163,14 @@ def code_escape(text: str) -> str:
     return text
 
 
+def _attr_escape(text: str) -> str:
+    """HTML escape a string for use in a quoted attribute value."""
+    text = code_escape(text)
+    if '"' in text:
+        text = text.replace('"', "&quot;")
+    return text
+
+
 def _get_stack_depth(size: int = 2) -> int:
     """Get current stack depth, performantly.
     """
@@ -399,6 +407,13 @@ class Registry(Generic[_T]):
             if strict:
                 raise
 
+    def _names(self) -> list[str]:
+        """
+        Return the names of all items, from highest to lowest priority.
+        """
+        self._sort()
+        return [item.name for item in self._priority]
+
     def _sort(self) -> None:
         """
         Sort the registry by priority from highest to lowest.
@@ -408,3 +423,15 @@ class Registry(Generic[_T]):
         if not self._is_sorted:
             self._priority.sort(key=lambda item: item.priority, reverse=True)
             self._is_sorted = True
+
+
+class _ReadOnlyRegistry(Registry[_T]):
+    """
+    A `Registry` which refuses any change once it has been built.
+    """
+
+    def register(self, item: _T, name: str, priority: float) -> None:
+        raise TypeError('Cannot register "{}": the registry is read-only.'.format(name))
+
+    def deregister(self, name: str, strict: bool = True) -> None:
+        raise TypeError('Cannot deregister "{}": the registry is read-only.'.format(name))
